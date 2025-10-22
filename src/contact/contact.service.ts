@@ -11,15 +11,16 @@ export class ContactService {
     this.resend = new Resend(process.env.RESEND_API_KEY);
   }
 
+  // Save contact form and send email
   async create(dto: CreateContactDto) {
-    // ✅ Save contact form to database
+    // Save contact form to database
     await this.prisma.contact.create({ data: dto });
 
     try {
-      // ✅ Send email through Resend
+      // Send email through Resend
       await this.resend.emails.send({
-        from: process.env.EMAIL_USER || 'no-reply@example.com', // must be a verified sender
-        to: process.env.EMAIL_USER!, // your own inbox (verified)
+        from: process.env.EMAIL_USER || 'no-reply@example.com', // verified sender
+        to: process.env.EMAIL_USER!, // your inbox
         subject: `New Contact Form Message from ${dto.name}`,
         text: `
 📩 New Contact Form Submission
@@ -40,5 +41,12 @@ ${dto.message}
         'Message saved but email failed to send. Please check Resend settings.',
       );
     }
+  }
+
+  // Fetch all contact submissions
+  async findAll() {
+    return this.prisma.contact.findMany({
+      orderBy: { createdAt: 'desc' }, // newest first
+    });
   }
 }
