@@ -34,9 +34,9 @@
     "cloudinary": "^1.41.3",
     "multer": "^2.0.1",
     "multer-storage-cloudinary": "^4.0.0",
-    "nodemailer": "^7.0.3",
     "prisma": "^6.9.0",
     "reflect-metadata": "^0.2.2",
+    "resend": "^6.2.2",
     "rxjs": "^7.8.1"
   },
   "devDependencies": {

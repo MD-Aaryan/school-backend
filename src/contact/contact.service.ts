@@ -1,32 +1,27 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, InternalServerErrorException } from '@nestjs/common';
 import { CreateContactDto } from './dto/create-contact.dto';
-import * as nodemailer from 'nodemailer';
 import { PrismaClient } from '@prisma/client';
+import { Resend } from 'resend';
 
 @Injectable()
 export class ContactService {
-  constructor(private prisma: PrismaClient) {}
+  private resend: Resend;
+
+  constructor(private prisma: PrismaClient) {
+    this.resend = new Resend(process.env.RESEND_API_KEY);
+  }
 
   async create(dto: CreateContactDto) {
-    // Save to DB
-    await this.prisma.contact.create({
-      data: dto,
-    });
+    // ✅ Save contact form to database
+    await this.prisma.contact.create({ data: dto });
 
-    // Send email
-    const transporter = nodemailer.createTransport({
-      service: 'gmail',
-      auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS,
-      },
-    });
-
-    const mailOptions = {
-      from: `"${dto.name}" <${dto.email}>`, // sender name and email
-      to: process.env.EMAIL_USER,
-      subject: `New Contact Form Message from ${dto.name}`,
-      text: `
+    try {
+      // ✅ Send email through Resend
+      await this.resend.emails.send({
+        from: process.env.EMAIL_USER || 'no-reply@example.com', // must be a verified sender
+        to: process.env.EMAIL_USER!, // your own inbox (verified)
+        subject: `New Contact Form Message from ${dto.name}`,
+        text: `
 📩 New Contact Form Submission
 
 👤 Name: ${dto.name}
@@ -35,11 +30,15 @@ export class ContactService {
 
 📝 Message:
 ${dto.message}
-      `,
-    };
+        `,
+      });
 
-    await transporter.sendMail(mailOptions);
-
-    return { message: 'Message sent successfully' };
+      return { message: 'Message sent successfully' };
+    } catch (err) {
+      console.error('Resend email failed:', err);
+      throw new InternalServerErrorException(
+        'Message saved but email failed to send. Please check Resend settings.',
+      );
+    }
   }
 }
